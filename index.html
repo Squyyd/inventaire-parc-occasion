@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inventaire parc occasion – QR codes</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--ink:#1d2330;--mut:#5d6677;--line:#dfe3ea;--pri:#c8102e;--ok:#1a7f37;--warn:#b26b00;--ko:#c62828;--r:10px}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+.top{position:sticky;top:0;z-index:5}
+header{background:#fff;border-bottom:1px solid var(--line);padding:10px 16px;display:flex;gap:4px 12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:17px;margin:0;flex:1 1 auto}
+header .src{font-size:13px;color:var(--mut)}
+nav{display:flex;gap:4px;padding:8px 12px;background:#fff;border-bottom:1px solid var(--line);overflow-x:auto}
+nav button{border:0;background:none;padding:8px 12px;border-radius:8px;font:inherit;font-weight:600;color:var(--mut);cursor:pointer;white-space:nowrap}
+nav button[aria-selected=true]{background:var(--ink);color:#fff}
+main{max-width:1100px;margin:0 auto;padding:16px}
+section[hidden]{display:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:14px}
+.card h2{font-size:16px;margin:0 0 10px}
+.muted{color:var(--mut)}.small{font-size:13px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{border:1px solid var(--line);background:#fff;color:var(--ink);padding:9px 14px;border-radius:8px;font:inherit;font-weight:600;cursor:pointer}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}
+.btn.dark{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+input[type=text],input[type=search],input[type=number],select{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+label.chk{display:inline-flex;gap:6px;align-items:center}
+.drop{display:block;border:2px dashed #b9c0cc;border-radius:var(--r);padding:28px;text-align:center;background:#fafbfc;cursor:pointer}
+.drop.over{border-color:var(--pri);background:#fff5f6}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:12px}
+.kpi b{display:block;font-size:26px;line-height:1.1}
+.kpi.ok b{color:var(--ok)}.kpi.ko b{color:var(--ko)}.kpi.warn b{color:var(--warn)}
+.bar{height:10px;background:#e7eaf0;border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{position:sticky;top:0;background:#f8f9fb;font-weight:600}
+.tbl{max-height:60vh;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.grp td{background:#1d2330!important;color:#fff;font-weight:700;font-size:14px;padding:8px 10px}
+#repTable tr.found td{background:#dff3e4}#repTable tr.extra td{background:#fff1d6}
+.tbl tr.found td{background:#dff3e4}.tbl tr.extra td{background:#fff1d6}
+.tag{display:inline-block;white-space:nowrap;padding:1px 8px;border-radius:20px;font-size:12px;font-weight:700}
+.tag.ok{background:#e3f4e8;color:var(--ok)}.tag.ko{background:#fde7e7;color:var(--ko)}.tag.warn{background:#fff1d6;color:var(--warn)}.tag.new{background:#e6effc;color:#1f57b8}
+.msg{padding:10px 12px;border-radius:8px;margin-top:10px}
+.msg.ok{background:#e3f4e8}.msg.ko{background:#fde7e7}.msg.warn{background:#fff1d6}
+/* scan */
+#scanView{position:relative;background:#000;border-radius:var(--r);overflow:hidden;aspect-ratio:4/3;max-height:45vh;margin:0 auto;max-width:480px}
+#scanView video{width:100%;height:100%;object-fit:cover;display:block}
+#scanView .frame{position:absolute;inset:18%;border:3px solid rgba(255,255,255,.85);border-radius:14px;box-shadow:0 0 0 2000px rgba(0,0,0,.25)}
+#flash{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .25s}
+#result{min-height:86px;border-radius:var(--r);padding:12px 14px;margin:12px auto 0;max-width:480px;background:#fff;border:1px solid var(--line)}
+#result.ok{background:#e3f4e8;border-color:#9fd3ad}#result.ko{background:#fde7e7;border-color:#f1a7a7}#result.warn{background:#fff1d6;border-color:#f0c879}
+#result .big{font-size:20px;font-weight:800}
+.scanbar{max-width:480px;margin:12px auto 0}
+/* labels preview */
+.sheet-preview{display:flex;flex-wrap:wrap;gap:8px}
+.lbl{border:1px dashed #c9ced8;background:#fff;display:flex;align-items:center;gap:3mm;padding:2mm 3mm;overflow:hidden}
+.lbl svg{flex:none}
+.lbl .t{min-width:0;overflow:hidden}
+.lbl .h{font-size:7pt;letter-spacing:.04em;text-transform:uppercase;color:#444;font-weight:700}
+.lbl .m{font-size:15pt;font-weight:800;line-height:1.1;font-family:ui-monospace,Consolas,monospace}
+.lbl .d{font-size:8pt;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#printArea{display:none}
+@media print{
+body{background:#fff}
+.top,main{display:none!important}
+#printArea{display:block}
+.page{position:relative;page-break-after:always;overflow:hidden}
+.page:last-child{page-break-after:auto}
+.page .lbl{position:absolute;border:0}
+}
+@media (max-width:640px){main{padding:10px}.card{padding:12px}.hide-sm{display:none}}
+</style>
+</head>
+<body>
+<div class="top">
+<header>
+<h1>Inventaire parc occasion</h1>
+<span class="src" id="srcInfo">Aucun export chargé</span>
+</header>
+<nav role="tablist">
+<button role="tab" data-tab="import" aria-selected="true">1. EXPORT ESM PARC OCCASION MISTRAL</button>
+<button role="tab" data-tab="labels">2. QR CODE</button>
+<button role="tab" data-tab="scan">3. SCANNER</button>
+<button role="tab" data-tab="report">4. LISTE ET BILAN</button>
+</nav>
+</div>
+<main>
+<!-- ============ IMPORT ============ -->
+<section id="tab-import">
+<div class="card">
+<h2>Dossier d'inventaire</h2>
+<p class="muted small">Un dossier par inventaire (un export Mistral + ses scans). Il se crée tout seul à l'import, au nom de la date inscrite sur l'état (« Inventaire 17/07/2027 »). Les étiquettes QR déjà collées restent valables dans tous les dossiers : elles portent le n° de parc.</p>
+<div class="row">
+<button class="btn pri" id="btnNewFolder">Nouveau dossier</button>
+<button class="btn" id="btnRename">Renommer le dossier ouvert</button>
+</div>
+<div class="tbl" style="margin-top:10px;max-height:30vh"><table id="folderTable"></table></div>
+</div>
+<div class="card">
+<h2>Charger l'export du stock occasion</h2>
+<p class="muted small">Le PDF de l'état ESM « Stock physique matériel occasion » tel que Mistral le sort, ou la même liste en Excel / CSV (il faut au moins une colonne F°MAT / Matricule). Le fichier reste sur cet appareil : rien n'est envoyé sur Internet.</p>
+<label class="drop" id="drop">
+<input type="file" id="fileIn" accept=".pdf,.xlsx,.xls,.csv,.txt" hidden>
+<b>Choisir le fichier</b> ou le glisser ici<br><span class="small muted">PDF ESM, Excel ou CSV</span>
+</label>
+<div id="importMsg"></div>
+</div>
+<div class="card" id="importSummary" hidden>
+<h2>Liste chargée</h2>
+<div class="kpis" id="importKpis"></div>
+<h2 style="margin-top:14px">Périmètre de l'inventaire</h2>
+<p class="muted small" style="margin-top:-4px">Familles reconnues d'après la désignation Mistral. Seules les familles cochées sont étiquetées, comptées et listées dans le bilan.</p>
+<div id="perim"></div>
+<div class="row" style="margin-top:12px">
+<input type="search" id="listSearch" placeholder="Chercher (matricule, série, marque…)" style="flex:1 1 220px">
+</div>
+<div class="tbl" style="margin-top:10px"><table id="listTable"></table></div>
+</div>
+<div class="card">
+<h2>Sauvegarde et partage</h2>
+<p class="muted small">Pour passer la liste et les scans d'un téléphone à un autre, ou garder une copie de la campagne.</p>
+<div class="row">
+<button class="btn" id="btnBackup">Exporter la campagne (.json)</button>
+<label class="btn">Importer une campagne ou des scans<input type="file" id="mergeIn" accept=".json,.csv" hidden></label>
+<button class="btn" id="btnReset">Tout effacer sur cet appareil</button>
+</div>
+<div id="mergeMsg"></div>
+</div>
+</section>
+<!-- ============ LABELS ============ -->
+<section id="tab-labels" hidden>
+<div class="card">
+<h2>Planche de QR codes</h2>
+<p class="muted small">Chaque QR contient le n° de fiche matériel (F°MAT), la marque, le modèle et le n° de série. Une fois imprimées, marque-les comme étiquetées : le mois suivant, seules les nouvelles machines sortiront.</p>
+<div class="row">
+<label>Machines
+<select id="lblWhich">
+<option value="new">Pas encore étiquetées</option>
+<option value="all">Toutes</option>
+<option value="sel">Sélection manuelle</option>
+</select>
+</label>
+<label>Agence <select id="lblAgence"></select></label>
+<label>Format
+<select id="lblFormat"></select>
+</label>
+<label>Contenu du QR
+<select id="qrMode">
+<option value="texte">Texte : n° parc, marque, modèle, série</option>
+<option value="lien">Lien vers l'outil (appareil photo du téléphone)</option>
+</select>
+</label>
+<label title="Pour réutiliser une planche déjà entamée">Sauter <input type="number" id="lblSkip" min="0" value="0" style="width:64px"> étiquette(s)</label>
+</div>
+<div class="row" id="qrBaseRow" style="margin-top:10px" hidden>
+<label style="flex:1">Adresse https de l'outil <input type="text" id="qrBase" placeholder="https://…/inventaire-occasion.html" style="width:100%"></label>
+</div>
+<div class="row" style="margin-top:12px">
+<button class="btn pri" id="btnPrint">Imprimer les QR codes</button>
+<button class="btn" id="btnMarkDone">Marquer comme étiquetées</button>
+<span class="muted small" id="lblCount"></span>
+</div>
+<p class="small muted" style="margin-top:10px">À l'impression : marges « Aucune », échelle 100 % (pas « Ajuster à la page »).</p>
+</div>
+<div class="card" id="lblSelCard" hidden>
+<h2>Sélection manuelle</h2>
+<div class="row"><input type="search" id="selSearch" placeholder="Filtrer…" style="flex:1 1 220px"><button class="btn" id="selAll">Tout cocher</button><button class="btn" id="selNone">Tout décocher</button></div>
+<div class="tbl" style="margin-top:10px;max-height:40vh"><table id="selTable"></table></div>
+</div>
+<div class="card">
+<h2 id="lblListTitle">Tous les QR codes</h2>
+<div class="sheet-preview" id="lblPreview"></div>
+</div>
+</section>
+<!-- ============ SCAN ============ -->
+<section id="tab-scan" hidden>
+<div class="card" style="padding:12px">
+<div class="row" style="justify-content:space-between;max-width:480px;margin:0 auto">
+<b id="scanProgress">0 / 0</b>
+<label class="small">Opérateur <input type="text" id="operator" placeholder="Prénom" style="width:110px"></label>
+</div>
+<div class="bar scanbar"><i id="scanBar" style="width:0"></i></div>
+<div id="scanView" style="margin-top:12px">
+<video id="video" playsinline muted></video>
+<div class="frame"></div>
+<div id="flash"></div>
+</div>
+<div class="row scanbar" style="justify-content:center">
+<button class="btn dark" id="btnCam">Démarrer la caméra</button>
+<label class="btn">Photo du QR<input type="file" id="photoIn" accept="image/*" capture="environment" hidden></label>
+</div>
+<div id="result"><span class="muted">Vise le QR code collé sur la machine.</span></div>
+<form class="row scanbar" id="manualForm">
+<input type="text" id="manual" placeholder="Saisie manuelle ou douchette : F°MAT (ex. 5303), n° série…" style="flex:1" autocomplete="off">
+<button class="btn">OK</button>
+</form>
+</div>
+<div class="card">
+<h2>Derniers scans</h2>
+<div class="tbl" style="max-height:34vh"><table id="lastScans"></table></div>
+</div>
+</section>
+<!-- ============ REPORT ============ -->
+<section id="tab-report" hidden>
+<div class="card">
+<h2>Bilan de l'inventaire</h2>
+<div class="kpis" id="repKpis"></div>
+<div class="row" style="margin-top:12px">
+<label>Afficher
+<select id="repFilter">
+<option value="all">Toute la liste</option>
+<option value="missing">Pas scannées</option>
+<option value="found">Trouvées</option>
+<option value="extra">Scannées hors liste</option>
+</select>
+</label>
+<label>Agence <select id="repAgence"></select></label>
+<label>Emplacement <select id="repEmpl"></select></label>
+<input type="search" id="repSearch" placeholder="Chercher…" style="flex:1 1 180px">
+</div>
+<div style="margin-top:10px;overflow-x:auto"><table id="repTable"></table></div>
+<div class="row" style="margin-top:12px">
+<button class="btn pri" id="btnExport">Télécharger le bilan (Excel)</button>
+<button class="btn" id="btnResetScans" style="border-color:#c62828;color:#c62828">Réinitialiser la liste en cours</button>
+<button class="btn" id="btnNewCampaign">Nouveau dossier d'inventaire</button>
+</div>
+<div id="resetMsg"></div>
+</div>
+</section>
+</main>
+<div id="printArea"></div>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script>"use strict";const KEY="inventaire-occasion-v1",uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6),today=()=>(new Date).toLocaleDateString("fr-FR"),fmat=e=>/^\d+$/.test(String(e))?String(+e):String(e),PERIM_DEF=["Chariots","Transpalettes","Gerbeurs"],blank=()=>({perim:PERIM_DEF.slice(),id:uid(),name:"Inventaire "+today(),created:(new Date).toISOString(),machines:[],source:null,scans:{},extras:[],labelled:{},campaignStart:(new Date).toISOString(),folders:[]}),FIELDS=["id","name","created","machines","source","scans","extras","campaignStart"];function snapshot(){const e={};return FIELDS.forEach(t=>e[t]=S[t]),e}function allFolders(){return[snapshot(),...S.folders].sort((e,t)=>String(t.created).localeCompare(String(e.created)))}function openFolder(e){if(e===S.id)return;const t=S.folders.find(t=>t.id===e);t&&(S.folders=S.folders.filter(t=>t.id!==e).concat([snapshot()]),FIELDS.forEach(e=>S[e]=t[e]),save(),refreshAll())}function newFolder(e){S.folders.push(snapshot());const t=(new Date).toISOString();Object.assign(S,{id:uid(),name:e,created:t,machines:[],source:null,scans:{},extras:[],campaignStart:t}),save(),refreshAll()}function refreshAll(){updateHeader();const e=document.querySelector("nav [aria-selected=true]");e&&showTab(e.dataset.tab)}let S=load();function load(){let e;try{e=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!e)return blank();if(!e.id){e.id=uid();const t=e.campaignStart?new Date(e.campaignStart).toLocaleDateString("fr-FR"):today();e.name="Inventaire "+(e.source&&e.source.dateEtat||t),e.created=e.campaignStart||(new Date).toISOString()}return Object.assign(blank(),e,{folders:e.folders||[],perim:e.perim||PERIM_DEF.slice()})}function save(){localStorage.setItem(KEY,JSON.stringify(S))}const $=e=>document.querySelector(e),esc=e=>String(e??"").replace(/[&<>"]/g,e=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[e])),fmtDT=e=>e?new Date(e).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}):"",byMat=()=>{const e=new Map;return S.machines.forEach(t=>e.set(t.matricule,t)),e};function showTab(e){document.querySelectorAll("nav button").forEach(t=>t.setAttribute("aria-selected",t.dataset.tab===e)),document.querySelectorAll("main>section").forEach(t=>t.hidden=t.id!=="tab-"+e),"scan"!==e&&stopCam(),{import:renderImport,labels:renderLabels,scan:renderScan,report:renderReport}[e]()}document.querySelectorAll("nav button").forEach(e=>e.onclick=()=>showTab(e.dataset.tab));const PDFJS="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/";let pdfjsLib=null;async function getPdfjs(){if(pdfjsLib)return pdfjsLib;const e=document.getElementById("lib-pdf"),t=document.getElementById("lib-pdf-worker");if(e&&t&&e.textContent.length>1e3)try{const a=e=>URL.createObjectURL(new Blob([e],{type:"text/javascript"}));return pdfjsLib=await(import(a(e.textContent))),pdfjsLib.GlobalWorkerOptions.workerPort=new Worker(a(t.textContent),{type:"module"}),pdfjsLib}catch(e){console.warn("pdf.js intégré indisponible, passage par le CDN",e),pdfjsLib=null}return pdfjsLib=await(import(PDFJS+"pdf.min.mjs")),pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+"pdf.worker.min.mjs",pdfjsLib}function groupLines(e){const t=[];for(const a of e){const e=a.str;if(!e||!e.trim())continue;const n=a.transform[4],s=a.transform[5];let r=t.find(e=>Math.abs(e.y-s)<2.5);r||(r={y:s,items:[]},t.push(r)),r.items.push({x:n,s:e.trim()})}return t.sort((e,t)=>t.y-e.y),t.forEach(e=>e.items.sort((e,t)=>e.x-t.x)),t}const col=(e,t)=>{for(const[a,n]of t)if(e<n)return a;return null},L1=[["matricule",50],["designation",210],["marque",255],["type",328],["serie",415],["dateEntree",458],["origine",590]],L2=[[null,250],["refCatalogue",328],["immat",415],["annee",458],["lieu",590]];function parseEsmRows(e){let t="";const a=[];let n=null,s=null,r=null,i=0;for(const o of e)for(const e of o){const o=e.items.map(e=>e.s).join(" ");let c;if(!r&&(c=o.match(/au (\d\d\/\d\d\/\d{4})/))&&(r=c[1]),e.y>475||e.y<55)continue;const l=e.items[0];if(/^\d{8}$/.test(l.s)&&l.x<50){n={},i=1,a.push(n);for(const t of e.items){const e=col(t.x,L1);e&&(n[e]=n[e]?n[e]+" "+t.s:t.s)}}else if(/^(S\/Total|Nombre|TOTAL)/.test(o)||l.x<50)(c=o.match(/^Nombre : (\d+)/))&&"TOTAL"===t&&(s=+c[1]),t=o.startsWith("TOTAL")?"TOTAL":"",n=null;else if(n&&1===i&&e.items.every(e=>e.x<415))for(const t of e.items){const e=col(t.x,L1);e&&(n[e]=n[e]?n[e]+" "+t.s:t.s)}else if(n&&1===i&&l.x>=250){i=2;for(const t of e.items){const e=col(t.x,L2);e&&(n[e]=t.s)}}else n&&2===i&&l.x>=458&&l.x<590&&1===e.items.length&&(i=3,n.emplacement=l.s)}for(const e of a)finishMachine(e);return{machines:a,total:s,dateEtat:r}}function finishMachine(e){const t=String(e.lieu||"").match(/^(\d+)\)\s*(.*)$/);e.agence=e.agence||(t?t[1]:""),e.agenceNom=t?t[2]:e.lieu||"",e.emplacement&&(e.emplacement=String(e.emplacement).replace(/^\d+\)/,"").trim());for(const t in e)null==e[t]?delete e[t]:e[t]=String(e[t]).trim();return e}async function readPdf(e){const t=await getPdfjs(),a=await t.getDocument({data:new Uint8Array(await e.arrayBuffer())}).promise,n=[];for(let e=1;e<=a.numPages;e++){const t=await a.getPage(e);n.push(groupLines((await t.getTextContent()).items))}return parseEsmRows(n)}const XLSX_URL="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.mini.min.js";function loadScript(e){return new Promise((t,a)=>{const n=document.createElement("script");n.src=e,n.onload=t,n.onerror=()=>a(new Error("Chargement impossible : "+e)),document.head.appendChild(n)})}const norm=e=>String(e||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,""),HEAD={matricule:["fmat","fichemateriel","nfichemateriel","numerofichemateriel","matricule","nmatricule","numparc","nparc","numeroparc","parc","mat"],designation:["description","designation","libelle"],marque:["marque"],type:["type","modele"],serie:["nserie","numeroserie","serie","noserie","numserie"],dateEntree:["dateentree","entree"],origine:["origine"],refCatalogue:["referencecatalogue","refcatalogue"],immat:["immatriculation","immat"],annee:["anorigine","annee","anneeorigine"],lieu:["lieudestockage","lieu","agence","depot"],emplacement:["emplacement"]};function rowsToMachines(e){let t=e.findIndex(e=>e.some(e=>HEAD.matricule.includes(norm(e))));if(t<0)throw new Error("Colonne « F°MAT » ou « Matricule » introuvable dans le fichier.");const a={};e[t].forEach((e,t)=>{const n=norm(e);for(const e in HEAD)null==a[e]&&HEAD[e].includes(n)&&(a[e]=t)});const n=[];let s=null;for(const a of e.slice(0,t)){const e=a.join(" ").match(/(\d\d\/\d\d\/\d{4})/);if(e){s=e[1];break}}for(const s of e.slice(t+1)){let e=String(s[a.matricule]??"").trim();if(!e||!/\d/.test(e))continue;/^\d{1,8}$/.test(e)&&(e=e.padStart(8,"0"));const t={};for(const e in a)t[e]=s[a[e]];t.matricule=e,t.lieu&&!/^\d+\)/.test(String(t.lieu))&&/^\d+$/.test(String(t.lieu).trim())&&(t.agence=String(t.lieu).trim()),n.push(finishMachine(t))}return{machines:n,total:null,dateEtat:s}}function parseCsv(e){const t=(e.split("\n")[0].match(/;/g)||[]).length>=(e.split("\n")[0].match(/,/g)||[]).length?";":",",a=[];let n=[],s="",r=!1;for(let i=0;i<e.length;i++){const o=e[i];r?'"'===o?'"'===e[i+1]?(s+='"',i++):r=!1:s+=o:'"'===o?r=!0:o===t?(n.push(s),s=""):"\n"===o?(n.push(s.replace(/\r$/,"")),a.push(n),n=[],s=""):s+=o}return(s||n.length)&&(n.push(s),a.push(n)),a}async function readSheet(e){if(/\.(csv|txt)$/i.test(e.name)){const t=await e.arrayBuffer();let a=new TextDecoder("utf-8").decode(t);return a.includes("�")&&(a=new TextDecoder("windows-1252").decode(t)),rowsToMachines(parseCsv(a.replace(/^\uFEFF/,"")))}window.XLSX||await loadScript(XLSX_URL);const t=XLSX.read(await e.arrayBuffer(),{type:"array"});return rowsToMachines(XLSX.utils.sheet_to_json(t.Sheets[t.SheetNames[0]],{header:1,raw:!1,defval:""}))}const drop=$("#drop");async function importFile(e){const t=$("#importMsg");t.innerHTML='<div class="msg">Lecture de '+esc(e.name)+"…</div>";try{const a=/\.pdf$/i.test(e.name)?await readPdf(e):await readSheet(e);if(!a.machines.length)throw new Error("Aucune machine trouvée. Est-ce bien l'état ESM du stock occasion ?");const n=new Set,s=[];a.machines=a.machines.filter(e=>n.has(e.matricule)?(s.push(e.matricule),!1):n.add(e.matricule));const r="Inventaire "+(a.dateEtat||today());let i;const o=S.machines;if(S.name===r)i="maj";else{const e=S.folders.find(e=>e.name===r);e?(openFolder(e.id),i="maj"):S.machines.length||Object.keys(S.scans).length||S.extras.length?(newFolder(r),i="new"):(S.name=r,i="new")}const c="maj"===i?S.machines:o,l=c.length>0,d=new Set(c.map(e=>e.matricule));S.machines=a.machines,S.source={name:e.name,dateEtat:a.dateEtat,importedAt:(new Date).toISOString(),total:a.total};const m=new Set(S.machines.map(e=>e.matricule));S.extras=S.extras.filter(e=>!m.has(e.code)||(S.scans[e.code]=S.scans[e.code]||{t:e.t,by:e.by},!1)),save();const u=S.machines.filter(e=>l&&!d.has(e.matricule)).length;let h='<div class="msg ok">'+("new"===i?"Dossier <b>« "+esc(S.name)+" »</b> créé automatiquement.":"Dossier <b>« "+esc(S.name)+" »</b> mis à jour (scans conservés).")+"<br><b>"+S.machines.length+" machines chargées</b>";null!=a.total&&(h+=a.total===S.machines.length?" : le total de l'état ("+a.total+") est bien retrouvé.":". <b>Attention</b> : l'état annonce "+a.total+" machines."),l&&(h+="<br>"+u+" nouvelle(s) machine(s) par rapport "+("new"===i?"à l'inventaire précédent":"à la liste précédente")+"."),s.length&&(h+="<br>Doublons ignorés : "+esc(s.join(", "))),t.innerHTML=h+"</div>",renderImport(),updateHeader()}catch(e){console.error(e),t.innerHTML='<div class="msg ko">'+esc(e.message||e)+"</div>"}}["dragover","dragenter"].forEach(e=>drop.addEventListener(e,e=>{e.preventDefault(),drop.classList.add("over")})),["dragleave","drop"].forEach(e=>drop.addEventListener(e,e=>{e.preventDefault(),drop.classList.remove("over")})),drop.addEventListener("drop",e=>{const t=e.dataTransfer.files[0];t&&importFile(t)}),$("#fileIn").onchange=e=>{const t=e.target.files[0];t&&importFile(t),e.target.value=""};const FAMILLES=["Chariots","Transpalettes","Gerbeurs","Préparateurs de commande","Tracteurs","Télescopiques","Nacelles","Matériel TP","Accessoires et batteries","Autres"];function famille(e){const t=String(e.designation||"").toUpperCase();return/^(ACCESSOIRE|BATTERIE)|PINCE ROTATIVE|POSITIONNEUR|^BENNE/.test(t)?"Accessoires et batteries":/TELESCOPIQUE/.test(t)?"Télescopiques":/GERBEUR/.test(t)?"Gerbeurs":/TRANSPAL/.test(t)?"Transpalettes":/TRACTEUR/.test(t)?"Tracteurs":/PREPARATEUR/.test(t)?"Préparateurs de commande":/^CHAR|RETRACT|^RE\d/.test(t)?"Chariots":/NACELLE/.test(t)?"Nacelles":/PELLE|BRISE ROCHE|ENFOUISSEUR|ABRI|BALAYEUSE/.test(t)?"Matériel TP":"Autres"}const inPerim=e=>S.perim.includes(famille(e)),inv=()=>S.machines.filter(inPerim);function agences(){return[...new Set(S.machines.map(e=>e.agence).filter(Boolean))].sort()}function agenceLabel(e){const t=S.machines.find(t=>t.agence===e);return e+(t&&t.agenceNom&&t.agenceNom!==e?" – "+t.agenceNom:"")}function renderFolders(){$("#folderTable").innerHTML="<tr><th>Dossier</th><th>Export</th><th>Machines</th><th>Trouvées</th><th></th></tr>"+allFolders().map(e=>{const t=(e.machines||[]).length,a=(e.machines||[]).filter(t=>e.scans&&e.scans[t.matricule]).length,n=e.id===S.id;return"<tr"+(n?' class="found"':"")+"><td><b>"+esc(e.name)+"</b>"+(n?' <span class="tag ok">ouvert</span>':"")+'</td><td class="small">'+esc(e.source?e.source.dateEtat?"état au "+e.source.dateEtat:e.source.name:"–")+"</td><td>"+t+"</td><td>"+a+(t?" ("+Math.round(a/t*100)+" %)":"")+"</td><td>"+(n?"":'<button class="btn" style="padding:3px 8px" data-open="'+esc(e.id)+'">Ouvrir</button> <button class="btn" style="padding:3px 8px" data-del="'+esc(e.id)+'">Supprimer</button>')+"</td></tr>"}).join("")}function renderImport(){renderFolders();if($("#importSummary").hidden=!S.machines.length,!S.machines.length)return;const e=agences(),t={};S.machines.forEach(e=>{const a=famille(e);t[a]=(t[a]||0)+1}),$("#perim").innerHTML=FAMILLES.filter(e=>t[e]).map(e=>'<label class="chk" style="margin:4px 14px 4px 0"><input type="checkbox" data-fam="'+esc(e)+'"'+(S.perim.includes(e)?" checked":"")+"> "+esc(e)+' <span class="muted">('+t[e]+")</span></label>").join(""),$("#importKpis").innerHTML='<div class="kpi"><b>'+inv().length+'</b>machines à inventorier <span class="small muted">sur '+S.machines.length+"</span></div>"+e.map(e=>'<div class="kpi"><b>'+inv().filter(t=>t.agence===e).length+"</b>agence "+esc(agenceLabel(e))+"</div>").join("")+'<div class="kpi"><b>'+inv().filter(e=>S.labelled[e.matricule]).length+"</b>déjà étiquetées</div>";const a=norm($("#listSearch").value),n=S.machines.filter(e=>!a||norm(Object.values(e).join(" ")).includes(a));$("#listTable").innerHTML='<tr><th>F°MAT</th><th>Désignation</th><th>Marque</th><th>Type</th><th>N° série</th><th class="hide-sm">Famille</th><th class="hide-sm">Emplacement</th><th class="hide-sm">Entrée</th></tr>'+n.map(e=>"<tr"+(inPerim(e)?"":' style="opacity:.45"')+"><td><b>"+esc(fmat(e.matricule))+"</b>"+(S.labelled[e.matricule]?"":' <span class="tag new">à étiqueter</span>')+"</td><td>"+esc(e.designation)+"</td><td>"+esc(e.marque)+"</td><td>"+esc(e.type)+"</td><td>"+esc(e.serie)+'</td><td class="hide-sm">'+esc(famille(e))+'</td><td class="hide-sm">'+esc(e.emplacement)+'</td><td class="hide-sm">'+esc(e.dateEntree)+"</td></tr>").join("")}function updateHeader(){$("#srcInfo").textContent=S.name+" · "+(S.source?S.source.name+(S.source.dateEtat?" · état au "+S.source.dateEtat:"")+" · "+S.machines.length+" machines":"aucun export chargé")}function download(e,t,a){const n=document.createElement("a");n.href=URL.createObjectURL(new Blob([t],{type:a})),n.download=e,document.body.appendChild(n),n.click(),setTimeout(()=>{URL.revokeObjectURL(n.href),n.remove()},500)}$("#folderTable").onclick=e=>{const t=e.target.closest("[data-open]"),a=e.target.closest("[data-del]");if(t&&openFolder(t.dataset.open),a){const e=S.folders.find(e=>e.id===a.dataset.del);e&&confirm("Supprimer définitivement le dossier « "+e.name+" » et ses scans ?")&&(S.folders=S.folders.filter(t=>t.id!==e.id),save(),renderFolders())}},$("#btnNewFolder").onclick=()=>{const e=prompt("Nom du nouveau dossier (ex. Inventaire 17/07/2027) :","Inventaire "+today());null!==e&&(newFolder(e.trim()||"Inventaire "+today()),showTab("import"),$("#importMsg").innerHTML='<div class="msg ok">Dossier « '+esc(S.name)+" » créé. Charge maintenant le nouvel export Mistral.</div>")},$("#btnRename").onclick=()=>{const e=prompt("Nouveau nom :",S.name);e&&e.trim()&&(S.name=e.trim(),save(),updateHeader(),renderFolders())},$("#listSearch").oninput=renderImport,$("#perim").onchange=e=>{const t=e.target.dataset.fam;t&&(S.perim=e.target.checked?[...new Set(S.perim.concat(t))]:S.perim.filter(e=>e!==t),save(),renderImport())};const stamp=()=>(new Date).toISOString().slice(0,16).replace("T","_").replace(":","h");$("#btnBackup").onclick=()=>download("inventaire-occasion_"+stamp()+".json",JSON.stringify(S),"application/json"),$("#mergeIn").onchange=async e=>{const t=e.target.files[0];if(e.target.value="",!t)return;const a=$("#mergeMsg");try{const e=await t.text();let n=0,s=0;if(/\.json$/i.test(t.name)){const t=JSON.parse(e);if(!S.machines.length&&t.machines&&(S.machines=t.machines,S.source=t.source,S.campaignStart=t.campaignStart||S.campaignStart),t.name&&t.name!==S.name&&!confirm("Ce fichier vient du dossier « "+t.name+" ». Ajouter ses scans au dossier ouvert « "+S.name+" » ?"))return;for(const[e,a]of Object.entries(t.scans||{}))S.scans[e]||(S.scans[e]=a,n++);for(const e of t.extras||[])S.extras.some(t=>t.code===e.code)||(S.extras.push(e),s++);for(const[e,a]of Object.entries(t.labelled||{}))S.labelled[e]||(S.labelled[e]=a)}else{const t=parseCsv(e.replace(/^\uFEFF/,"")),a=t[0].map(norm),r=a.indexOf("matricule")>=0?a.indexOf("matricule"):a.indexOf("fmat"),i=a.indexOf("statut"),o=a.indexOf("datescan"),c=a.indexOf("par");if(r<0)throw new Error("Colonne Matricule introuvable.");const l=byMat();for(const e of t.slice(1)){let t=(e[r]||"").trim();/^\d{1,8}$/.test(t)&&(t=t.padStart(8,"0")),t&&(i>=0&&!/trouv|hors/i.test(e[i]||"")||(l.has(t)?S.scans[t]||(S.scans[t]={t:(new Date).toISOString(),by:c>=0?e[c]:"",imported:e[o]||""},n++):S.extras.some(e=>e.code===t)||(S.extras.push({code:t,t:(new Date).toISOString(),by:c>=0?e[c]:""}),s++)))}}save(),updateHeader(),renderImport(),a.innerHTML='<div class="msg ok">'+n+" scan(s) ajouté(s), "+s+" hors liste.</div>"}catch(e){a.innerHTML='<div class="msg ko">'+esc(e.message)+"</div>"}},$("#btnReset").onclick=()=>{confirm("Effacer la liste, les scans et le suivi des étiquettes sur cet appareil ?")&&(S=blank(),save(),location.reload())};const FORMATS={L7165:{name:"99,1 × 67,7 mm – 8 par page (Avery L7165)",w:99.1,h:67.7,cols:2,rows:4,top:13.1,left:4.65,gx:2.5,gy:0,qr:52,big:!0},L7163:{name:"99,1 × 38,1 mm – 14 par page (Avery L7163)",w:99.1,h:38.1,cols:2,rows:7,top:15.15,left:4.65,gx:2.5,gy:0,qr:32},L7160:{name:"63,5 × 38,1 mm – 21 par page (Avery L7160)",w:63.5,h:38.1,cols:3,rows:7,top:15.15,left:7.25,gx:2.5,gy:0,qr:30,small:!0}},selSet=new Set;function initLabelControls(){const e=$("#lblFormat");if(!e.options.length)for(const t in FORMATS)e.add(new Option(FORMATS[t].name,t));fillAgence($("#lblAgence")),fillAgence($("#repAgence"));const t=$("#repEmpl"),a=t.value;t.innerHTML="",t.add(new Option("Tous","")),[...new Set(S.machines.map(e=>e.emplacement).filter(Boolean))].sort().forEach(e=>t.add(new Option(e,e))),t.add(new Option("Sans emplacement dans Mistral","-")),t.value=a}function fillAgence(e){const t=e.value;e.innerHTML="",e.add(new Option("Toutes","")),agences().forEach(t=>e.add(new Option(agenceLabel(t),t))),e.value=t}function labelList(){const e=$("#lblWhich").value,t=$("#lblAgence").value;return inv().filter(a=>(!t||a.agence===t)&&("all"===e||"new"===e&&!S.labelled[a.matricule]||"sel"===e&&selSet.has(a.matricule)))}function qrText(e){return"lien"===S.qrMode&&S.qrBase?S.qrBase.replace(/#.*$/,"")+"#fmat="+fmat(e.matricule):["F°MAT "+fmat(e.matricule),"Marque: "+(e.marque||""),"Modele: "+(e.type||""),"N° série: "+(e.serie||"")].join("\n")}function qrSvg(e,t){qrcode.stringToBytesFuncs&&qrcode.stringToBytesFuncs["UTF-8"]&&(qrcode.stringToBytes=qrcode.stringToBytesFuncs["UTF-8"]);const a=qrcode(0,"M");a.addData(e),a.make();const n=a.getModuleCount(),s=n+4;let r="";for(let e=0;e<n;e++)for(let t=0;t<n;t++)a.isDark(e,t)&&(r+="M"+(t+2)+","+(e+2)+"h1v1h-1z");return'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+s+" "+s+'" width="'+t+'mm" height="'+t+'mm" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="'+r+'" fill="#000"/></svg>'}function labelHtml(e,t){const a=t.small;return'<div class="lbl" style="width:'+t.w+"mm;height:"+t.h+'mm">'+qrSvg(qrText(e),t.qr)+'<div class="t"><div class="h">ALTODIS · Parc occasion</div><div class="m" style="'+(t.big?"font-size:20pt":a?"font-size:12pt":"")+'"><span style="font-size:.6em">F°MAT </span>'+esc(fmat(e.matricule))+'</div><div class="d"><b>'+esc([e.marque,e.type].filter(Boolean).join(" "))+"</b></div>"+(e.serie?'<div class="d">N° série '+esc(e.serie)+"</div>":"")+(!a&&e.designation?'<div class="d">'+esc(e.designation)+"</div>":"")+(t.big&&e.agence?'<div class="d" style="color:#555">Agence '+esc(e.agence)+(e.emplacement?" · "+esc(e.emplacement):"")+"</div>":"")+"</div></div>"}function renderLabels(){initLabelControls(),S.qrBase||"https:"!==location.protocol||(S.qrBase=location.origin+location.pathname),$("#qrMode").value=S.qrMode||"texte",$("#qrBase").value=S.qrBase||"",$("#qrBaseRow").hidden="lien"!==$("#qrMode").value;const e=labelList(),t=FORMATS[$("#lblFormat").value],a=t.cols*t.rows,n=Math.max(0,+$("#lblSkip").value||0);$("#lblCount").textContent=e.length+" QR code(s) · "+Math.ceil((e.length+n)/a||0)+" planche(s)",$("#btnPrint").disabled=$("#btnMarkDone").disabled=!e.length,$("#lblListTitle").textContent="Tous les QR codes ("+e.length+")",$("#lblPreview").innerHTML=e.length?e.map(e=>labelHtml(e,t)).join(""):'<span class="muted">'+(S.machines.length?"Aucune machine à étiqueter avec ces filtres.":"Charge d'abord l'export (onglet 1).")+"</span>",$("#lblSelCard").hidden="sel"!==$("#lblWhich").value,$("#lblSelCard").hidden||renderSel()}function renderSel(){const e=norm($("#selSearch").value),t=$("#lblAgence").value,a=inv().filter(a=>(!t||a.agence===t)&&(!e||norm(Object.values(a).join(" ")).includes(e)));$("#selTable").innerHTML="<tr><th></th><th>F°MAT</th><th>Marque / type</th><th>N° série</th><th>Étiquetée</th></tr>"+a.map(e=>'<tr><td><input type="checkbox" data-m="'+esc(e.matricule)+'"'+(selSet.has(e.matricule)?" checked":"")+"></td><td>"+esc(fmat(e.matricule))+"</td><td>"+esc(e.marque+" "+(e.type||""))+"</td><td>"+esc(e.serie)+"</td><td>"+(S.labelled[e.matricule]?esc(new Date(S.labelled[e.matricule]).toLocaleDateString("fr-FR")):"")+"</td></tr>").join("")}$("#selTable").onchange=e=>{const t=e.target.dataset.m;t&&(e.target.checked?selSet.add(t):selSet.delete(t),renderLabels())},$("#selSearch").oninput=renderSel,$("#selAll").onclick=()=>{$("#selTable").querySelectorAll("input[data-m]").forEach(e=>selSet.add(e.dataset.m)),renderLabels()},$("#selNone").onclick=()=>{selSet.clear(),renderLabels()},["#lblWhich","#lblAgence","#lblFormat","#lblSkip"].forEach(e=>$(e).addEventListener("input",renderLabels)),$("#qrMode").onchange=e=>{S.qrMode=e.target.value,save(),renderLabels()},$("#qrBase").onchange=e=>{S.qrBase=e.target.value.trim(),save(),renderLabels()};let pageStyle=document.createElement("style");document.head.appendChild(pageStyle),$("#btnPrint").onclick=()=>{if("lien"===S.qrMode&&!/^https:\/\//.test(S.qrBase||""))return void alert("Indique l'adresse https de l'outil avant d'imprimer des QR en mode lien.");const e=labelList(),t=FORMATS[$("#lblFormat").value],a=t.cols*t.rows,n=Math.max(0,+$("#lblSkip").value||0),s=Array(n).fill(null).concat(e);let r="";for(let e=0;e<s.length;e+=a)r+='<div class="page" style="width:210mm;height:297mm">',s.slice(e,e+a).forEach((e,a)=>{if(!e)return;const n=a%t.cols,s=Math.floor(a/t.cols);r+=labelHtml(e,t).replace('class="lbl" style="','class="lbl" style="left:'+(t.left+n*(t.w+t.gx))+"mm;top:"+(t.top+s*(t.h+t.gy))+"mm;")}),r+="</div>";$("#printArea").innerHTML=r,pageStyle.textContent="@page{size:A4 portrait;margin:0}",window.print()},$("#btnMarkDone").onclick=()=>{const e=labelList();if(!e.length)return;if(!confirm("Marquer "+e.length+" machine(s) comme étiquetée(s) ?"))return;const t=(new Date).toISOString();e.forEach(e=>S.labelled[e.matricule]=t),save(),renderLabels()};let stream=null,loopId=null,detector=null,lastCode="",lastTime=0;const video=$("#video"),canvas=document.createElement("canvas"),ctx=canvas.getContext("2d",{willReadFrequently:!0});async function startCam(){if(navigator.mediaDevices?.getUserMedia)try{if(stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}},audio:!1}),video.srcObject=stream,await video.play(),$("#btnCam").textContent="Arrêter la caméra","BarcodeDetector"in window)try{(await BarcodeDetector.getSupportedFormats()).includes("qr_code")&&(detector=new BarcodeDetector({formats:["qr_code"]}))}catch(e){}tick()}catch(e){showResult("ko","Caméra refusée","Autorise l'accès à la caméra pour ce site dans le navigateur, ou utilise « Photo du QR »."),stream=null}else showResult("warn","Caméra indisponible","Ouvre cette page en https (ou utilise « Photo du QR » / la saisie manuelle).")}function stopCam(){stream&&(stream.getTracks().forEach(e=>e.stop()),stream=null),clearTimeout(loopId),$("#btnCam").textContent="Démarrer la caméra"}async function tick(){if(stream){try{if(video.readyState>=2){let e=null;if(detector){const t=await detector.detect(video);t.length&&(e=t[0].rawValue)}else{const t=video.videoWidth,a=video.videoHeight,n=Math.min(1,720/Math.max(t,a));canvas.width=t*n,canvas.height=a*n,ctx.drawImage(video,0,0,canvas.width,canvas.height);const s=ctx.getImageData(0,0,canvas.width,canvas.height),r=jsQR(s.data,s.width,s.height,{inversionAttempts:"dontInvert"});r&&(e=r.data)}if(e){const t=Date.now();(e!==lastCode||t-lastTime>2500)&&(lastCode=e,lastTime=t,handleCode(e))}}}catch(e){console.warn(e)}loopId=setTimeout(tick,150)}}function findMachine(e){const t=String(e).trim(),a=byMat(),n=t.match(/(?:F\W{0,2}MAT|PARC)[\s=:]*(\d{1,8})/i);if(n&&a.has(n[1].padStart(8,"0")))return a.get(n[1].padStart(8,"0"));const s=t.match(/\d{8}/);if(s&&a.has(s[0]))return a.get(s[0]);if(/^\d{1,8}$/.test(t)&&a.has(t.padStart(8,"0")))return a.get(t.padStart(8,"0"));const r=norm(t);return r.length>=4&&S.machines.find(e=>norm(e.serie)===r||norm(e.immat)===r)||null}function handleCode(e,t){const a=findMachine(e),n=$("#operator").value.trim();if(a){const e=S.scans[a.matricule];e?(feedback("warn"),showResult("warn","Déjà scannée · F°MAT "+fmat(a.matricule),desc(a)+'<br><span class="small">Le '+fmtDT(e.t)+(e.by?" par "+esc(e.by):"")+"</span>")):(S.scans[a.matricule]={t:(new Date).toISOString(),by:n,manual:!!t},save(),feedback("ok"),showResult("ok","✔ Trouvée · F°MAT "+fmat(a.matricule),desc(a)+(inPerim(a)?"":'<br><span class="small">Famille « '+esc(famille(a))+" », hors du périmètre coché.</span>")))}else{const t=String(e).match(/(?:F\W{0,2}MAT|PARC)[\s=:]*(\d{1,8})/i),a=t?t[1].padStart(8,"0"):String(e).trim().slice(0,80);S.extras.some(e=>e.code===a)||(S.extras.push({code:a,t:(new Date).toISOString(),by:n}),save()),feedback("ko"),showResult("ko","✖ Pas dans la liste",(t?"F°MAT ":"")+esc(fmat(a))+'<br><span class="small">Machine présente sur le parc mais absente de l\'export : à vérifier dans Mistral.</span>')}renderScan()}$("#operator").value=localStorage.getItem(KEY+"-op")||"",$("#operator").oninput=e=>localStorage.setItem(KEY+"-op",e.target.value.trim()),$("#btnCam").onclick=()=>stream?stopCam():startCam(),$("#photoIn").onchange=async e=>{const t=e.target.files[0];if(e.target.value="",!t)return;const a=await createImageBitmap(t),n=Math.min(1,1400/Math.max(a.width,a.height));canvas.width=a.width*n,canvas.height=a.height*n,ctx.drawImage(a,0,0,canvas.width,canvas.height);const s=ctx.getImageData(0,0,canvas.width,canvas.height),r=jsQR(s.data,s.width,s.height);r?handleCode(r.data):showResult("warn","QR non lu","Reprends la photo plus près et bien nette, ou saisis le matricule.")},$("#manualForm").onsubmit=e=>{e.preventDefault();const t=$("#manual").value.trim();t&&handleCode(t,!0),$("#manual").value="",$("#manual").focus()};const desc=e=>"<b>"+esc([e.marque,e.type].filter(Boolean).join(" "))+"</b> · N° série "+esc(e.serie||"–")+"<br>"+esc(e.designation||"")+(e.emplacement?" · "+esc(e.emplacement):"");function showResult(e,t,a){const n=$("#result");n.className=e,n.innerHTML='<div class="big">'+esc(t)+"</div><div>"+a+"</div>"}let actx=null;function feedback(e){const t={ok:"rgba(26,127,55,.45)",warn:"rgba(178,107,0,.45)",ko:"rgba(198,40,40,.5)"}[e],a=$("#flash");a.style.background=t,a.style.opacity=1,setTimeout(()=>a.style.opacity=0,250),navigator.vibrate&&navigator.vibrate("ok"===e?80:[60,60,60]);try{actx=actx||new(window.AudioContext||window.webkitAudioContext);const t=actx.createOscillator(),a=actx.createGain();t.frequency.value="ok"===e?1250:"warn"===e?700:300,a.gain.value=.15,t.connect(a),a.connect(actx.destination),t.start(),t.stop(actx.currentTime+("ok"===e?.12:.3))}catch(e){}}function renderScan(){const e=inv(),t=e.length,a=e.filter(e=>S.scans[e.matricule]).length;$("#scanProgress").textContent=a+" / "+t+" trouvées"+(S.extras.length?" · "+S.extras.length+" hors liste":""),$("#scanBar").style.width=(t?a/t*100:0)+"%";const n=byMat(),s=Object.entries(S.scans).map(([e,t])=>({k:e,v:t,m:n.get(e)})).filter(e=>e.m).concat(S.extras.map(e=>({k:e.code,v:e,extra:!0}))).sort((e,t)=>t.v.t.localeCompare(e.v.t)).slice(0,30);$("#lastScans").innerHTML=s.length?"<tr><th>Heure</th><th>F°MAT</th><th>Machine</th><th></th></tr>"+s.map(e=>"<tr><td>"+new Date(e.v.t).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})+"</td><td>"+esc(fmat(e.k))+"</td><td>"+(e.extra?'<span class="tag ko">hors liste</span>':esc(e.m.marque+" "+(e.m.type||"")))+'</td><td><button class="btn" style="padding:3px 8px" data-undo="'+esc(e.k)+'" data-extra="'+(e.extra?1:"")+'">Annuler</button></td></tr>').join(""):'<tr><td class="muted">Aucun scan pour l\'instant.</td></tr>'}function status(e){return S.scans[e.matricule]?"found":"missing"}function renderReport(){initLabelControls();const e=$("#repAgence").value,t=$("#repEmpl").value,a=inv().filter(a=>!(e&&a.agence!==e||t&&("-"===t?a.emplacement:a.emplacement!==t))),n=a.filter(e=>S.scans[e.matricule]).length,s=a.length-n;$("#repKpis").innerHTML='<div class="kpi"><b>'+a.length+'</b>à inventorier</div><div class="kpi ok"><b>'+n+'</b>trouvées</div><div class="kpi ko"><b>'+s+'</b>pas scannées</div><div class="kpi warn"><b>'+S.extras.length+'</b>scannées hors liste</div><div class="kpi"><b>'+(a.length?Math.round(n/a.length*100):0)+" %</b>avancement</div>";const r=$("#repFilter").value,i=norm($("#repSearch").value);let o=[];"extra"!==r&&(o=a.filter(e=>"all"===r||status(e)===r).map(e=>({m:e,st:status(e),sc:S.scans[e.matricule]}))),"extra"!==r&&"all"!==r||(o=o.concat(S.extras.map(e=>({m:{matricule:e.code},st:"extra",sc:e})))),i&&(o=o.filter(e=>norm(Object.values(e.m).join(" ")).includes(i)));const c={found:'<span class="tag ok">Trouvée</span>',missing:'<span class="tag ko">Pas scannée</span>',extra:'<span class="tag warn">Hors liste</span>'},l=e=>/HOMBOURG/i.test(e.m.emplacement||""),d=[["Hombourg",o.filter(e=>"extra"!==e.st&&l(e))],["Autres sites (sans emplacement Hombourg dans Mistral)",o.filter(e=>"extra"!==e.st&&!l(e))],["Scannées hors liste",o.filter(e=>"extra"===e.st)]].filter(e=>e[1].length),m=e=>'<tr class="'+e.st+'"><td>'+c[e.st]+"</td><td><b>"+esc(fmat(e.m.matricule))+"</b></td><td>"+esc([e.m.marque,e.m.type].filter(Boolean).join(" "))+"</td><td>"+esc(e.m.serie)+'</td><td class="hide-sm">'+esc(e.m.designation)+'</td><td class="hide-sm">'+esc(e.m.agence)+'</td><td class="hide-sm">'+esc(e.m.emplacement)+'</td><td class="small">'+(e.sc?fmtDT(e.sc.t)+(e.sc.by?" · "+esc(e.sc.by):""):"")+"</td></tr>";$("#repTable").innerHTML='<tr><th>Statut</th><th>F°MAT</th><th>Marque / type</th><th>N° série</th><th class="hide-sm">Désignation</th><th class="hide-sm">Agence</th><th class="hide-sm">Emplacement</th><th>Scan</th></tr>'+(d.map(([e,t])=>{const a=t.filter(e=>"found"===e.st).length;return'<tr class="grp"><td colspan="8">'+esc(e)+" · "+t.length+" machine(s)"+(e.startsWith("Scann")?"":" · "+a+" trouvée(s)")+"</td></tr>"+t.map(m).join("")}).join("")||'<tr><td colspan="8" class="muted">Rien à afficher.</td></tr>')}async function exportBilan(){const e=["Statut","F°MAT","Désignation","Marque","Type","N° série","Immatriculation","Réf. catalogue","Année","Agence","Lieu de stockage","Emplacement","Date entrée","Date scan","Par","Famille"],t=[e],a={found:"Trouvée",missing:"Pas scannée"},n=e=>/HOMBOURG/i.test(e.emplacement||"")?0:1;for(const e of inv().slice().sort((e,t)=>n(e)-n(t))){const n=S.scans[e.matricule];t.push([a[status(e)],fmat(e.matricule),e.designation,e.marque,e.type,e.serie,e.immat,e.refCatalogue,e.annee,e.agence,e.agenceNom,e.emplacement,e.dateEntree,n?fmtDT(n.t):"",n?n.by:"",famille(e)])}for(const e of S.extras)t.push(["Hors liste",fmat(e.code),"","","","","","","","","","","",fmtDT(e.t),e.by||""]);try{window.XLSX||await loadScript(XLSX_URL);const a=XLSX.utils.aoa_to_sheet(t);a["!cols"]=e.map((e,t)=>({wch:[11,10,30,12,18,18,14,14,6,7,28,14,11,16,12,20][t]})),a["!autofilter"]={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:t.length-1,c:e.length-1}})};const n=XLSX.utils.book_new();XLSX.utils.book_append_sheet(n,a,"Inventaire");const s=[["Inventaire parc occasion",S.name],["Export Mistral",S.source?S.source.name:""],["État au",S.source&&S.source.dateEtat||""],["Inventaire commencé le",fmtDT(S.campaignStart)],["Bilan édité le",fmtDT((new Date).toISOString())],[],["Périmètre",S.perim.join(", ")],["Machines à inventorier",inv().length],["Trouvées",inv().filter(e=>S.scans[e.matricule]).length],["Pas scannées",inv().filter(e=>!S.scans[e.matricule]).length],["Hors liste",S.extras.length]],r=XLSX.utils.aoa_to_sheet(s);return r["!cols"]=[{wch:26},{wch:40}],XLSX.utils.book_append_sheet(n,r,"Résumé"),void XLSX.writeFile(n,(S.name||"inventaire").replace(/[^\w\-]+/g,"_")+"_bilan_"+stamp()+".xlsx")}catch(e){console.warn("xlsx indisponible, export CSV",e)}const s="\ufeff"+t.map(e=>e.map(e=>(e=String(e??""),/[;"\n]/.test(e)?'"'+e.replace(/"/g,'""')+'"':e)).join(";")).join("\r\n");download("bilan-inventaire-occasion_"+stamp()+".csv",s,"text/csv;charset=utf-8")}function fromHash(){const e=location.hash.match(/(?:fmat|parc)=(\d{1,8})/i);return!!e&&(history.replaceState(null,"",location.pathname+location.search),showTab("scan"),handleCode("F°MAT "+e[1]),!0)}$("#lastScans").onclick=e=>{const t=e.target.closest("[data-undo]");if(!t)return;const a=t.dataset.undo;t.dataset.extra?S.extras=S.extras.filter(e=>e.code!==a):delete S.scans[a],save(),renderScan()},["#repFilter","#repAgence","#repEmpl","#repSearch"].forEach(e=>$(e).addEventListener("input",renderReport)),$("#btnExport").onclick=()=>exportBilan(),$("#btnResetScans").onclick=async()=>{const e=Object.keys(S.scans).length+S.extras.length;e?confirm("Réinitialiser « "+S.name+" » ?\n\nLes "+e+" scan(s) de ce dossier seront effacés : toutes les machines repasseront en « Pas scannée ».\nL'export chargé, les QR codes et les autres dossiers ne bougent pas.\n\nCette action ne peut pas être annulée.")&&(confirm("Télécharger d'abord le bilan Excel actuel, par sécurité ?\n\nOK = télécharger puis effacer\nAnnuler = effacer sans télécharger")&&await exportBilan(),S.scans={},S.extras=[],S.campaignStart=(new Date).toISOString(),save(),renderReport(),$("#resetMsg").innerHTML='<div class="msg ok">Liste réinitialisée : '+e+" scan(s) effacé(s).</div>"):alert("Aucun scan à effacer dans ce dossier.")},$("#btnNewCampaign").onclick=()=>$("#btnNewFolder").click(),updateHeader(),window.addEventListener("hashchange",fromHash),fromHash()||showTab(S.machines.length?"scan":"import");</script>
+</body>
+</html>
